@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sea Retreat — 722 Milwaukee Dr</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f4c81;
+      --accent-hover: #0a365c;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --border: #e2e8f0;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header .sub { font-size: 0.85rem; opacity: 0.85; }
+    main {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 18px 40px;
+      display: grid;
+      gap: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+    .card p.desc {
+      margin: 0 0 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      gap: 4px;
+    }
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+    button {
+      padding: 9px 15px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    button.secondary:hover { background: #cbd5e1; }
+    button.danger { background: var(--danger); }
+    button.danger:hover { background: var(--danger-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .metric .k { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; }
+    .metric .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .metric.highlight { background: #eff6ff; border-color: #bfdbfe; }
+    .metric.highlight .v { color: var(--accent); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 10px;
+    }
+    th, td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+    td.num, th.num { text-align: right; }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .links a {
+      display: inline-block;
+      padding: 6px 12px;
+      background: #eff6ff;
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .status-msg {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .status-msg.ok { display: block; background: #dcfce7; color: var(--ok); }
+    .status-msg.err { display: block; background: #fee2e2; color: var(--danger); }
+    pre.logs {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      max-height: 220px;
+      overflow: auto;
+      margin: 10px 0 0;
+    }
+    .overflow-x { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Sea Retreat — 722 Milwaukee Dr</h1>
+      <div class="sub">Local P&amp;L Builder, Month-End Melio Invoices &amp; Service Scheduler</div>
+    </div>
+    <div class="sub" id="service-badge">Service: Checking...</div>
+  </header>
+
+  <main>
+    <div class="grid-2">
+      <!-- Build P&L Panel -->
+      <section class="card">
+        <h2>1. Build P&amp;L (Dry Run)</h2>
+        <p class="desc">Calculate P&amp;L for any month or custom date range. Never sends emails.</p>
+
+        <div class="row">
+          <label>
+            Mode
+            <select id="pl-mode" onchange="togglePlMode()">
+              <option value="month">By Month (YYYY-MM)</option>
+              <option value="range">Custom Date Range</option>
+            </select>
+          </label>
+          <label id="pl-month-wrap">
+            Month
+            <input type="month" id="pl-month" />
+          </label>
+          <label id="pl-start-wrap" style="display:none;">
+            Start Date
+            <input type="date" id="pl-start" />
+          </label>
+          <label id="pl-end-wrap" style="display:none;">
+            End Date
+            <input type="date" id="pl-end" />
+          </label>
+          <button id="btn-build-pl" onclick="buildPL()">Build P&amp;L</button>
+        </div>
+        <div id="pl-status" class="status-msg"></div>
+      </section>
+
+      <!-- Month-End Invoices Panel -->
+      <section class="card">
+        <h2>2. Month-End Invoices (Melio)</h2>
+        <p class="desc">Preview PDFs/CSVs first, or dispatch invoices to Melio &amp; Owner summary.</p>
+
+        <div class="row">
+          <label>
+            Target Month
+            <input type="month" id="inv-month" />
+          </label>
+          <button class="secondary" id="btn-preview-inv" onclick="previewInvoices()">Preview Invoices (No Email)</button>
+          <button class="danger" id="btn-send-inv" onclick="sendInvoices()">Send Invoices to Melio</button>
+        </div>
+        <div id="inv-status" class="status-msg"></div>
+        <div id="inv-links" class="links"></div>
+      </section>
+    </div>
+
+    <!-- Results Panel -->
+    <section class="card" id="results-card" style="display:none;">
+      <h2 id="results-title">P&amp;L Results</h2>
+      <div class="metrics" id="results-metrics"></div>
+      <div class="links" id="results-links"></div>
+      <div class="overflow-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Dates</th>
+              <th>Platform</th>
+              <th>Guest</th>
+              <th class="num">Net Acc</th>
+              <th class="num">PM Payout</th>
+              <th class="num">Cleaner</th>
+              <th class="num">CC Fee (3%)</th>
+              <th class="num">Owner Net</th>
+            </tr>
+          </thead>
+          <tbody id="results-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Service & Scheduler Status -->
+    <section class="card">
+      <div class="row" style="justify-content: space-between; align-items: center;">
+        <div>
+          <h2>3. Service &amp; Scheduler Status</h2>
+          <p class="desc" style="margin-bottom:0;">Background jobs running automatically on this PC.</p>
+        </div>
+        <div class="row" style="margin-bottom:0;">
+          <button class="secondary" onclick="loadStatus()">Refresh</button>
+          <button onclick="runHealthCheck()">Run Health Check</button>
+        </div>
+      </div>
+      <div id="hc-status" class="status-msg"></div>
+      <div class="overflow-x">
+        <table>
+          <thead>
+            <tr>
+              <th>Job</th>
+              <th>Next Scheduled Run</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-body"></tbody>
+        </table>
+      </div>
+      <div class="metrics" id="state-metrics"></div>
+      <pre class="logs" id="logs-box">Loading logs...</pre>
+    </section>
+  </main>
+
+  <script>
+    function prevMonthStr() {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() - 1);
+      return d.toISOString().slice(0, 7);
+    }
+
+    function fmt(n) {
+      return "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function togglePlMode() {
+      const mode = document.getElementById("pl-mode").value;
+      document.getElementById("pl-month-wrap").style.display = mode === "month" ? "flex" : "none";
+      document.getElementById("pl-start-wrap").style.display = mode === "range" ? "flex" : "none";
+      document.getElementById("pl-end-wrap").style.display = mode === "range" ? "flex" : "none";
+    }
+
+    function setMsg(id, text, isErr) {
+      const el = document.getElementById(id);
+      if (!text) { el.className = "status-msg"; el.textContent = ""; return; }
+      el.className = "status-msg " + (isErr ? "err" : "ok");
+      el.textContent = text;
+    }
+
+    function renderResults(data) {
+      document.getElementById("results-card").style.display = "block";
+      document.getElementById("results-title").textContent = "P&L Results — " + data.label;
+      const t = data.totals;
+      const metrics = [
+        ["Bookings / Nights", `${data.rows.length} / ${t.nights}`],
+        ["Gross Revenue", fmt(t.gross_revenue)],
+        ["Net Acc Rent", fmt(t.net_acc)],
+        ["Platform Fees", fmt(t.platform_fees)],
+        ["PM Payout (15%)", fmt(t.pm_total)],
+        ["Cleaner Payout", fmt(t.cleaner_total)],
+        ["CC Fee (3%)", fmt(t.cc_fee || 0)],
+        ["Net Owner Income", fmt(t.net_owner_income), true],
+      ];
+      document.getElementById("results-metrics").innerHTML = metrics.map(([k, v, hi]) =>
+        `<div class="metric ${hi ? 'highlight' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>`
+      ).join("");
+
+      const links = [`<a href="${data.csv_url}" target="_blank">Download P&amp;L CSV</a>`];
+      if (data.melio_csv_url) links.push(`<a href="${data.melio_csv_url}" target="_blank">Download Melio CSV</a>`);
+      document.getElementById("results-links").innerHTML = links.join("");
+
+      document.getElementById("results-rows").innerHTML = data.rows.map(r => `
+        <tr>
+          <td>${r["Check-In"]} → ${r["Check-Out"]}</td>
+          <td>${r["Platform"] || ""}</td>
+          <td>${r["Guest Name"] || ""}</td>
+          <td class="num">${fmt(r["Net Accommodation Rent"])}</td>
+          <td class="num">${fmt(r["PM Total Payout"])}</td>
+          <td class="num">${fmt(r["Cleaner Total Payout"])}</td>
+          <td class="num">${fmt(r["Credit Card Fee (3%)"] || 0)}</td>
+          <td class="num"><strong>${fmt(r["Net Owner Income"])}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    async function buildPL() {
+      const btn = document.getElementById("btn-build-pl");
+      btn.disabled = true;
+      setMsg("pl-status", "Fetching reservations and calculating P&L...", false);
+      try {
+        const mode = document.getElementById("pl-mode").value;
+        const url = mode === "month" ? "/api/pl/month" : "/api/pl/range";
+        const body = mode === "month"
+          ? { month: document.getElementById("pl-month").value }
+          : { start_date: document.getElementById("pl-start").value, end_date: document.getElementById("pl-end").value };
+        const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to build P&L");
+        renderResults(data);
+        setMsg("pl-status", `Built P&L for ${data.label} (dry run, no emails sent).`, false);
+      } catch (e) {
+        setMsg("pl-status", e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function previewInvoices() {
+      const month = document.getElementById("inv-month").value;
+      setMsg("inv-status", `Generating preview invoices for ${month}...`, false);
+      document.getElementById("inv-links").innerHTML = "";
+      try {
+        const res = await fetch("/api/invoices/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ month })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Preview failed");
+        renderResults(data);
+        document.getElementById("inv-links").innerHTML = data.invoices.map(inv =>
+          `<a href="${inv.url}" target="_blank">${inv.vendor} (${fmt(inv.amount)})</a>`
+        ).join("");
+        setMsg("inv-status", `Preview ready for ${data.label}. No emails were sent.`, false);
+      } catch (e) {
+        setMsg("inv-status", e.message, true);
+      }
+    }
+
+    async function sendInvoices() {
+      const month = document.getElementById("inv-month").value;
+      if (!confirm(`Send PDF invoices for ${month} to Melio and P&L summary to owner?`)) return;
+      const btn = document.getElementById("btn-send-inv");
+      btn.disabled = true;
+      setMsg("inv-status", `Generating and sending invoices for ${month}...`, false);
+      try {
+        const res = await fetch("/api/invoices/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ month, confirm_send: true })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Send failed");
+        setMsg("inv-status", data.message, false);
+        loadStatus();
+      } catch (e) {
+        setMsg("inv-status", e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runHealthCheck() {
+      setMsg("hc-status", "Running Hospitable API & SMTP health check...", false);
+      try {
+        const res = await fetch("/api/healthcheck", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Health check failed");
+        setMsg("hc-status", `Health Check: ${data.overall_status}`, data.overall_status === "RED");
+      } catch (e) {
+        setMsg("hc-status", e.message, true);
+      }
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        document.getElementById("service-badge").textContent = "Service: Online";
+        document.getElementById("jobs-body").innerHTML = data.jobs.map(j =>
+          `<tr><td>${j.name}</td><td>${j.next_run || "—"}</td></tr>`
+        ).join("");
+        const s = data.state || {};
+        document.getElementById("state-metrics").innerHTML = [
+          ["Last Monthly Target", s.last_monthly_target || "None"],
+          ["Monthly Status", s.last_monthly_status || "—"],
+          ["Weekly Status", s.last_weekly_status || "—"],
+          ["Last Health Status", s.last_health_status || "—"],
+        ].map(([k, v]) => `<div class="metric"><div class="k">${k}</div><div class="v" style="font-size:0.95rem;">${v}</div></div>`).join("");
+        document.getElementById("logs-box").textContent = (data.logs && data.logs.length) ? data.logs.join("\n") : "No logs yet.";
+      } catch (e) {
+        document.getElementById("service-badge").textContent = "Service: Offline";
+      }
+    }
+
+    document.getElementById("pl-month").value = prevMonthStr();
+    document.getElementById("inv-month").value = prevMonthStr();
+    loadStatus();
+  </script>
+</body>
+</html>
