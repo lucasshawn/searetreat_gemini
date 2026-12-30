@@ -41,6 +41,8 @@ def test_dashboard_html_serves():
         assert resp.status_code == 200
         assert "Sea Retreat" in resp.text
         assert "Build P&L" in resp.text
+        assert "pl-history-chart" in resp.text
+        assert "/api/pl/history" in resp.text
 
 
 def test_pl_month_dry_run_never_emails(tmp_path, sample_reservations):
@@ -116,3 +118,47 @@ def test_status_endpoint_returns_jobs_and_state():
     data = resp.json()
     assert "jobs" in data
     assert "state" in data
+
+
+def test_pl_history_parses_and_sorts_csvs(tmp_path):
+    feb_csv = tmp_path / "February_2026_PL.csv"
+    feb_csv.write_text(
+        "Reservation Code,Platform,Guest Name,Check-In,Check-Out,Nights,Total Guests,"
+        "Gross Accommodation,Discounts,Adjustments,Net Accommodation Rent,"
+        "Extra Guest Fee (Collected),Cleaning Fee (Collected),Gross Revenue,"
+        "Platform Fee,Taxes,PM Base Fee (15% Net Acc),PM Notes Adjustment,PM Total Payout,"
+        "Cleaner Base Fee,Cleaner Notes Adjustment,Cleaner Total Payout,Credit Card Fee (3%),Net Owner Income,Notes\n"
+        "TOTALS,,,,,4,6,1000.00,0.00,0.00,1000.00,0.00,200.00,1200.00,50.00,0.00,150.00,0.00,150.00,200.00,0.00,200.00,10.50,789.50,\n",
+        encoding="utf-8",
+    )
+    jan_csv = tmp_path / "January_2026_PL.csv"
+    jan_csv.write_text(
+        "Reservation Code,Platform,Guest Name,Check-In,Check-Out,Nights,Total Guests,"
+        "Gross Accommodation,Discounts,Adjustments,Net Accommodation Rent,"
+        "Extra Guest Fee (Collected),Cleaning Fee (Collected),Gross Revenue,"
+        "Platform Fee,Taxes,PM Base Fee (15% Net Acc),PM Notes Adjustment,PM Total Payout,"
+        "Cleaner Base Fee,Cleaner Notes Adjustment,Cleaner Total Payout,Credit Card Fee (3%),Net Owner Income,Notes\n"
+        "TOTALS,,,,,2,2,500.00,0.00,0.00,500.00,0.00,150.00,650.00,25.00,0.00,75.00,0.00,75.00,150.00,0.00,150.00,6.75,393.25,\n"
+        "\n"
+        "PROPERTY EXPENSES (PLAID),Date,Category,Merchant / Description,Account,Amount\n"
+        "TOTAL PROPERTY EXPENSES,,,,,100.00\n"
+        "NET CASH FLOW (BOOKING NET - EXPENSES),,,,,293.25\n",
+        encoding="utf-8",
+    )
+    # Non-monthly custom CSV should be ignored
+    (tmp_path / "PL_Custom_2026_01_01_to_2026_01_31.csv").write_text("bad\n", encoding="utf-8")
+
+    with patch("src.web_app.OUTPUT_DIR", str(tmp_path)):
+        with TestClient(app) as client:
+            resp = client.get("/api/pl/history")
+    assert resp.status_code == 200
+    months = resp.json()["months"]
+    assert [m["month"] for m in months] == ["2026-01", "2026-02"]
+    assert months[0]["label"] == "Jan 2026"
+    assert months[0]["gross_revenue"] == 650.0
+    assert months[0]["net_owner_income"] == 393.25
+    assert months[0]["deductions"] == 256.75
+    assert months[0]["property_expenses"] == 100.0
+    assert months[0]["net_cash_flow"] == 293.25
+    assert months[1]["label"] == "Feb 2026"
+    assert months[1]["property_expenses"] is None

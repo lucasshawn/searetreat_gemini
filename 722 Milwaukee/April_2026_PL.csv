@@ -1,0 +1,7 @@
+Reservation Code,Platform,Guest Name,Check-In,Check-Out,Nights,Total Guests,Gross Accommodation,Discounts,Adjustments,Net Accommodation Rent,Extra Guest Fee (Collected),Cleaning Fee (Collected),Gross Revenue,Platform Fee,Taxes,PM Base Fee (15% Net Acc),PM Notes Adjustment,PM Handling Fee (3%),PM Total Payout,Cleaner Base Fee,Cleaner Notes Adjustment,Cleaner Handling Fee (3%),Cleaner Total Payout,Net Owner Income,Notes
+HA-BTCPQW,homeaway,Kathleen Hay,2026-04-05,2026-04-08,3,11,1026.9,-102.69,0.0,924.21,210.0,207.0,1341.21,111.69,0.0,138.63,0.0,4.16,142.79,207.0,0.0,6.21,213.21,873.52,
+HA-21WC2S,homeaway,Julie Bailey,2026-04-08,2026-04-11,3,6,1193.85,-119.4,0.0,1074.45,60.0,180.0,1314.45,109.45,0.0,161.17,0.0,4.84,166.01,180.0,0.0,5.4,185.4,853.59,
+HMR8J5BJM5,airbnb,Helen Lundell,2026-04-13,2026-04-16,3,11,973.0,0.0,0.0,973.0,420.0,207.0,1600.0,248.0,0.0,145.95,0.0,4.38,150.33,207.0,0.0,6.21,213.21,988.46,
+HA-57FN0M,homeaway,Kristen Bowlin,2026-04-23,2026-04-25,2,11,550.0,-55.0,0.0,495.0,140.0,207.0,842.0,70.11,0.0,74.25,0.0,2.23,76.48,207.0,0.0,6.21,213.21,482.2,
+HMQS4HRK9Z,airbnb,Sandy Songstad,2026-04-25,2026-04-28,3,6,1139.0,0.0,0.0,1139.0,120.0,207.0,1466.0,227.23,0.0,170.85,0.0,5.13,175.98,207.0,0.0,6.21,213.21,849.58,
+TOTALS,,,,,14,45,4882.75,-277.09,0.00,4605.66,950.00,1008.00,6563.66,766.48,0.00,690.85,0.00,20.74,711.59,1008.00,0.00,30.24,1038.24,4047.35,

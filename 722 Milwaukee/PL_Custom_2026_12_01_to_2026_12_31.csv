@@ -1,0 +1,6 @@
+Reservation Code,Platform,Guest Name,Check-In,Check-Out,Nights,Total Guests,Gross Accommodation,Discounts,Adjustments,Net Accommodation Rent,Extra Guest Fee (Collected),Cleaning Fee (Collected),Gross Revenue,Platform Fee,Taxes,PM Base Fee (15% Net Acc),PM Notes Adjustment,PM Total Payout,Cleaner Base Fee,Cleaner Notes Adjustment,Cleaner Total Payout,Credit Card Fee (3%),Net Owner Income,Notes
+IOMFQJ,manual,Jeenee bates,2026-12-04,2026-12-05,1,4,150.0,0.0,0.0,150.0,0.0,0.0,150.0,0.0,0.0,22.5,0.0,22.5,0.0,0.0,0.0,0.67,126.83,
+HA-2LNN5X,homeaway,Diane Cather,2026-12-08,2026-12-11,3,2,840.0,-84.0,0.0,756.0,0.0,275.0,1031.0,123.72,0.0,113.4,0.0,113.4,275.0,0.0,275.0,11.65,507.23,
+NTFKHZ,manual,Fred Vork,2026-12-16,2026-12-20,4,2,0.0,0.0,0.0,0.0,0.0,185.0,185.0,0.0,0.0,0.0,0.0,0.0,185.0,0.0,185.0,5.55,-5.55,Owner's son + guest
+56N7GS,manual,Shari Roth,2026-12-20,2026-12-26,6,3,0.0,0.0,0.0,0.0,0.0,275.0,275.0,0.0,0.0,0.0,0.0,0.0,275.0,0.0,275.0,8.25,-8.25,Prepaid and booked
+HMXYP2YAYT,airbnb,Jodi Alexander,2026-12-29,2027-01-02,4,6,1560.0,0.0,0.0,1560.0,160.0,250.0,1970.0,305.35,0.0,234.0,0.0,234.0,250.0,0.0,250.0,14.52,1166.13,

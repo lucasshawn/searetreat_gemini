@@ -1,3 +1,5 @@
+import calendar
+import csv
 import logging
 import os
 import re
@@ -13,6 +15,7 @@ from src.daily_health_check import run_daily_health_check
 from src.hospitable_api import load_env
 from src.monthly_automation import run_monthly_pipeline
 from src.pl_calculator import calculate_pl_for_month
+from src.plaid_client import create_link_token, exchange_public_token, get_plaid_status
 from src.scheduler import (
     STATE_FILE,
     create_scheduler,
@@ -47,6 +50,10 @@ class SendInvoicesRequest(BaseModel):
     confirm_send: bool = False
 
 
+class PlaidExchangeRequest(BaseModel):
+    public_token: str
+
+
 def _parse_month(month_str: str) -> tuple[int, int]:
     if not re.match(r"^\d{4}-\d{2}$", month_str.strip()):
         raise HTTPException(status_code=400, detail="Invalid month format. Expected YYYY-MM.")
@@ -66,6 +73,90 @@ def _parse_date(date_str: str, label: str) -> datetime:
 
 def _file_url(path: str) -> str:
     return f"/files/{os.path.basename(path)}"
+
+
+_MONTH_NAME_TO_NUM = {name: idx for idx, name in enumerate(calendar.month_name) if name}
+_PL_CSV_RE = re.compile(r"^([A-Za-z]+)_(\d{4})_PL\.csv$")
+
+
+def _safe_float(val: str | None) -> float:
+    if not val:
+        return 0.0
+    try:
+        return float(str(val).replace("$", "").replace(",", "").strip())
+    except ValueError:
+        return 0.0
+
+
+def _parse_pl_history(output_dir: str) -> list[dict]:
+    if not os.path.isdir(output_dir):
+        return []
+    entries: list[tuple[tuple[int, int], dict]] = []
+    for fname in os.listdir(output_dir):
+        m = _PL_CSV_RE.match(fname)
+        if not m:
+            continue
+        month_name, year_s = m.group(1), m.group(2)
+        month_num = _MONTH_NAME_TO_NUM.get(month_name)
+        if not month_num:
+            continue
+        year = int(year_s)
+        fpath = os.path.join(output_dir, fname)
+        try:
+            with open(fpath, "r", encoding="utf-8", newline="") as f:
+                rows = list(csv.reader(f))
+        except Exception:
+            continue
+        if not rows:
+            continue
+        headers = [h.strip() for h in rows[0]]
+        col_idx = {h: i for i, h in enumerate(headers)}
+        totals_row = next((r for r in rows[1:] if r and r[0].strip() == "TOTALS"), None)
+        if not totals_row:
+            continue
+
+        def get_col(name: str) -> float:
+            idx = col_idx.get(name)
+            if idx is None or idx >= len(totals_row):
+                return 0.0
+            return _safe_float(totals_row[idx])
+
+        gross_rev = round(get_col("Gross Revenue"), 2)
+        net_acc = round(get_col("Net Accommodation Rent"), 2)
+        net_owner = round(get_col("Net Owner Income"), 2)
+        deductions = round(gross_rev - net_owner, 2)
+
+        prop_exp = None
+        net_cf = None
+        for r in rows[1:]:
+            if not r:
+                continue
+            tag = r[0].strip()
+            if tag == "TOTAL PROPERTY EXPENSES":
+                vals = [c for c in r[1:] if c.strip()]
+                if vals:
+                    prop_exp = round(_safe_float(vals[-1]), 2)
+            elif tag == "NET CASH FLOW (BOOKING NET - EXPENSES)":
+                vals = [c for c in r[1:] if c.strip()]
+                if vals:
+                    net_cf = round(_safe_float(vals[-1]), 2)
+
+        entries.append((
+            (year, month_num),
+            {
+                "month": f"{year:04d}-{month_num:02d}",
+                "label": f"{month_name[:3]} {year}",
+                "gross_revenue": gross_rev,
+                "net_acc": net_acc,
+                "deductions": deductions,
+                "net_owner_income": net_owner,
+                "property_expenses": prop_exp,
+                "net_cash_flow": net_cf,
+            },
+        ))
+
+    entries.sort(key=lambda item: item[0])
+    return [item[1] for item in entries]
 
 
 def _read_log_tail(max_lines: int = 40) -> list[str]:
@@ -106,6 +197,11 @@ def index():
         return HTMLResponse(content=f.read())
 
 
+@app.get("/api/pl/history")
+def pl_history():
+    return {"months": _parse_pl_history(OUTPUT_DIR)}
+
+
 @app.post("/api/pl/month")
 def build_pl_month(req: MonthRequest):
     year, month = _parse_month(req.month)
@@ -115,6 +211,10 @@ def build_pl_month(req: MonthRequest):
         "label": f"{res['month_name']} {res['year']}",
         "totals": res["totals"],
         "rows": res["rows"],
+        "expenses_enabled": res.get("expenses_enabled", False),
+        "expenses": res.get("expenses", []),
+        "excluded_expenses": res.get("excluded_expenses", []),
+        "expenses_error": res.get("expenses_error"),
         "csv_url": _file_url(res["csv_path"]),
         "melio_csv_url": _file_url(res["melio_csv_path"]),
         "email_sent": False,
@@ -134,9 +234,36 @@ def build_pl_range(req: RangeRequest):
         "label": f"{req.start_date} to {req.end_date}",
         "totals": res["totals"],
         "rows": res["rows"],
+        "expenses_enabled": res.get("expenses_enabled", False),
+        "expenses": res.get("expenses", []),
+        "excluded_expenses": res.get("excluded_expenses", []),
+        "expenses_error": res.get("expenses_error"),
         "csv_url": _file_url(res["csv_path"]),
         "email_sent": False,
     }
+
+
+@app.get("/api/plaid/status")
+def plaid_status():
+    return get_plaid_status()
+
+
+@app.post("/api/plaid/link-token")
+def plaid_link_token():
+    try:
+        token = create_link_token()
+        return {"link_token": token}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/plaid/exchange")
+def plaid_exchange(req: PlaidExchangeRequest):
+    try:
+        exchange_public_token(req.public_token)
+        return get_plaid_status()
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/invoices/preview")

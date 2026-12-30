@@ -1,0 +1,5 @@
+Reservation Code,Platform,Guest Name,Check-In,Check-Out,Nights,Total Guests,Gross Accommodation,Discounts,Adjustments,Net Accommodation Rent,Extra Guest Fee (Collected),Cleaning Fee (Collected),Gross Revenue,Platform Fee,Taxes,PM Base Fee (15% Net Acc),PM Notes Adjustment,PM Total Payout,Cleaner Base Fee,Cleaner Notes Adjustment,Cleaner Total Payout,Credit Card Fee (3%),Net Owner Income,Notes
+ATNBM0,manual,Shawn Lucas,2026-10-29,2026-11-06,8,2,0.0,0.0,0.0,0.0,0.0,185.0,185.0,0.0,0.0,0.0,0.0,0.0,185.0,0.0,185.0,5.55,-5.55,Owners
+HA-YP4QG7,homeaway,Renee Hechtle,2026-11-22,2026-11-27,5,4,1834.25,-183.45,0.0,1650.8,0.0,250.0,1900.8,158.26,0.0,247.62,0.0,247.62,250.0,0.0,250.0,14.93,1229.99,
+HM8QRPZN58,airbnb,Reshmi Varma,2026-11-27,2026-11-29,2,12,935.0,0.0,0.0,935.0,280.0,250.0,1465.0,227.08,0.0,140.25,0.0,140.25,250.0,0.0,250.0,11.71,835.96,
+TOTALS,,,,,15,18,2769.25,-183.45,0.00,2585.80,280.00,685.00,3550.80,385.34,0.00,387.87,0.00,387.87,685.00,0.00,685.00,32.19,2060.40,

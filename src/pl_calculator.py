@@ -1,8 +1,10 @@
 import os
 import csv
 import re
+import calendar
 from datetime import datetime
 from src.hospitable_api import fetch_reservations
+from src.plaid_client import fetch_expenses_for_range
 
 def calculate_pl_for_month(year: int, month: int, output_dir: str = "722 Milwaukee", send_email: bool = False):
 
@@ -182,6 +184,24 @@ def calculate_pl_for_month(year: int, month: int, output_dir: str = "722 Milwauk
     tot_cc_fee = round(sum(r['Credit Card Fee (3%)'] for r in rows), 2)
     tot_net_owner = round(sum(r['Net Owner Income'] for r in rows), 2)
 
+    last_day = calendar.monthrange(year, month)[1]
+    exp_start = f"{year}-{month:02d}-01"
+    exp_end = f"{year}-{month:02d}-{last_day:02d}"
+    try:
+        exp_data = fetch_expenses_for_range(exp_start, exp_end)
+    except Exception as exc:
+        exp_data = {
+            'enabled': True,
+            'expenses': [],
+            'excluded': [],
+            'total_expenses': 0.0,
+            'by_category': {},
+            'error': str(exc),
+        }
+
+    tot_property_expenses = exp_data.get('total_expenses', 0.0)
+    tot_net_cash_flow = round(tot_net_owner - tot_property_expenses, 2)
+
     with open(csv_path, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(headers)
@@ -197,6 +217,13 @@ def calculate_pl_for_month(year: int, month: int, output_dir: str = "722 Milwauk
             f"{tot_cc_fee:.2f}",
             f"{tot_net_owner:.2f}", ''
         ])
+        if exp_data.get('expenses'):
+            writer.writerow([])
+            writer.writerow(['PROPERTY EXPENSES (PLAID)', 'Date', 'Category', 'Merchant / Description', 'Account', 'Amount'])
+            for exp in exp_data['expenses']:
+                writer.writerow(['', exp['date'], exp['category'], exp['name'], exp['account'], f"{exp['amount']:.2f}"])
+            writer.writerow(['TOTAL PROPERTY EXPENSES', '', '', '', '', f"{tot_property_expenses:.2f}"])
+            writer.writerow(['NET CASH FLOW (BOOKING NET - EXPENSES)', '', '', '', '', f"{tot_net_cash_flow:.2f}"])
 
     # Prepare Melio Ready-to-Upload CSV Import
     melio_csv_path = os.path.join(output_dir, f"Melio_Bills_{month_name}_{year}.csv")
@@ -242,6 +269,10 @@ def calculate_pl_for_month(year: int, month: int, output_dir: str = "722 Milwauk
         'rows': rows,
         'csv_path': csv_path,
         'melio_csv_path': melio_csv_path,
+        'expenses_enabled': exp_data.get('enabled', False),
+        'expenses': exp_data.get('expenses', []),
+        'excluded_expenses': exp_data.get('excluded', []),
+        'expenses_error': exp_data.get('error'),
         'totals': {
             'nights': tot_nights,
             'guests': tot_guests,
@@ -261,7 +292,10 @@ def calculate_pl_for_month(year: int, month: int, output_dir: str = "722 Milwauk
             'cleaner_notes': tot_cleaner_notes,
             'cleaner_total': tot_cleaner,
             'cc_fee': tot_cc_fee,
-            'net_owner_income': tot_net_owner
+            'net_owner_income': tot_net_owner,
+            'property_expenses': tot_property_expenses,
+            'net_cash_flow': tot_net_cash_flow,
+            'expenses_by_category': exp_data.get('by_category', {}),
         }
     }
 

@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sea Retreat — 722 Milwaukee Dr</title>
+  <script src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -179,6 +181,21 @@
   </header>
 
   <main>
+    <!-- Bank Connection (Plaid) -->
+    <section class="card" id="plaid-card">
+      <div class="row" style="justify-content: space-between; align-items: center; margin-bottom: 0;">
+        <div>
+          <h2>Bank Connection (First Tech / Plaid)</h2>
+          <p class="desc" id="plaid-desc" style="margin-bottom:0;">Checking Plaid configuration...</p>
+        </div>
+        <div class="row" style="margin-bottom:0;">
+          <button id="btn-plaid-connect" onclick="connectPlaid()" disabled>Connect First Tech (Plaid Link)</button>
+        </div>
+      </div>
+      <div id="plaid-status" class="status-msg"></div>
+      <div id="plaid-accounts" class="links"></div>
+    </section>
+
     <div class="grid-2">
       <!-- Build P&L Panel -->
       <section class="card">
@@ -233,6 +250,16 @@
       <h2 id="results-title">P&amp;L Results</h2>
       <div class="metrics" id="results-metrics"></div>
       <div class="links" id="results-links"></div>
+      <div id="history-chart-wrap" style="display:none; margin: 18px 0 14px; padding: 14px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; font-size:0.96rem; color:var(--accent);">Historical Month-over-Month P&amp;L Totals</h3>
+          <span style="font-size:0.78rem; color:var(--muted);">Click legend items to toggle series</span>
+        </div>
+        <div style="position:relative; height:260px; width:100%;">
+          <canvas id="pl-history-chart"></canvas>
+          <svg id="pl-history-svg" style="display:none; width:100%; height:100%;"></svg>
+        </div>
+      </div>
       <div class="overflow-x">
         <table>
           <thead>
@@ -249,6 +276,40 @@
           </thead>
           <tbody id="results-rows"></tbody>
         </table>
+      </div>
+
+      <div id="expenses-section" style="display:none; margin-top: 22px;">
+        <h3 style="margin: 0 0 8px; font-size: 1rem; color: var(--accent);">Property Expenses (Plaid)</h3>
+        <div class="overflow-x">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Account</th>
+                <th class="num">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="expenses-rows"></tbody>
+          </table>
+        </div>
+        <details id="excluded-wrap" style="display:none; margin-top: 12px;">
+          <summary style="cursor:pointer; font-size:0.85rem; color:var(--muted);">Auto-excluded transfers, deposits &amp; Melio/CC payments (<span id="excluded-count">0</span>)</summary>
+          <div class="overflow-x" style="margin-top:8px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Reason</th>
+                  <th class="num">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="excluded-rows"></tbody>
+            </table>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -319,8 +380,12 @@
         ["PM Payout (15%)", fmt(t.pm_total)],
         ["Cleaner Payout", fmt(t.cleaner_total)],
         ["CC Fee (3%)", fmt(t.cc_fee || 0)],
-        ["Net Owner Income", fmt(t.net_owner_income), true],
+        ["Booking Net", fmt(t.net_owner_income), !data.expenses_enabled],
       ];
+      if (data.expenses_enabled) {
+        metrics.push(["Property Expenses", fmt(t.property_expenses || 0)]);
+        metrics.push(["Net Cash Flow", fmt(t.net_cash_flow), true]);
+      }
       document.getElementById("results-metrics").innerHTML = metrics.map(([k, v, hi]) =>
         `<div class="metric ${hi ? 'highlight' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>`
       ).join("");
@@ -328,6 +393,8 @@
       const links = [`<a href="${data.csv_url}" target="_blank">Download P&amp;L CSV</a>`];
       if (data.melio_csv_url) links.push(`<a href="${data.melio_csv_url}" target="_blank">Download Melio CSV</a>`);
       document.getElementById("results-links").innerHTML = links.join("");
+
+      loadPlHistory(data.label);
 
       document.getElementById("results-rows").innerHTML = data.rows.map(r => `
         <tr>
@@ -341,6 +408,42 @@
           <td class="num"><strong>${fmt(r["Net Owner Income"])}</strong></td>
         </tr>
       `).join("");
+
+      const expSec = document.getElementById("expenses-section");
+      if (data.expenses_enabled) {
+        expSec.style.display = "block";
+        const exps = data.expenses || [];
+        document.getElementById("expenses-rows").innerHTML = exps.length
+          ? exps.map(e => `
+              <tr>
+                <td>${e.date}</td>
+                <td>${e.category}</td>
+                <td>${e.name}</td>
+                <td>${e.account || ""}</td>
+                <td class="num"><strong>${fmt(e.amount)}</strong></td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="5" style="color:var(--muted);">No property expenses posted in this date range${data.expenses_error ? " (" + data.expenses_error + ")" : ""}.</td></tr>`;
+
+        const excl = data.excluded_expenses || [];
+        const exclWrap = document.getElementById("excluded-wrap");
+        if (excl.length) {
+          exclWrap.style.display = "block";
+          document.getElementById("excluded-count").textContent = excl.length;
+          document.getElementById("excluded-rows").innerHTML = excl.map(x => `
+            <tr>
+              <td>${x.date}</td>
+              <td>${x.name}</td>
+              <td>${x.reason}</td>
+              <td class="num">${fmt(x.amount)}</td>
+            </tr>
+          `).join("");
+        } else {
+          exclWrap.style.display = "none";
+        }
+      } else {
+        expSec.style.display = "none";
+      }
     }
 
     async function buildPL() {
@@ -443,8 +546,229 @@
       }
     }
 
+    async function loadPlaidStatus() {
+      const desc = document.getElementById("plaid-desc");
+      const btn = document.getElementById("btn-plaid-connect");
+      const acctsDiv = document.getElementById("plaid-accounts");
+      try {
+        const res = await fetch("/api/plaid/status");
+        if (!res.ok) {
+          desc.textContent = "Plaid API route not loaded yet — restart the web server to enable.";
+          btn.disabled = true;
+          return;
+        }
+        const data = await res.json();
+        if (!data.configured) {
+          desc.textContent = "Add PLAID_CLIENT_ID and PLAID_SECRET to .env to connect First Tech.";
+          btn.disabled = true;
+          acctsDiv.innerHTML = "";
+          return;
+        }
+        btn.disabled = false;
+        if (data.connected) {
+          desc.textContent = `Connected (${data.env}). Expenses are automatically included in P&L builds.`;
+          btn.textContent = "Reconnect Bank (Plaid Link)";
+          btn.className = "secondary";
+          acctsDiv.innerHTML = (data.accounts || []).map(a =>
+            `<span style="background:#f1f5f9; padding:4px 10px; border-radius:999px; font-size:0.82rem; border:1px solid var(--border);">${a.name}${a.mask ? " ••••" + a.mask : ""}</span>`
+          ).join("");
+          if (data.error) setMsg("plaid-status", data.error, true);
+        } else {
+          desc.textContent = `Plaid credentials ready (${data.env}). Click to sign into First Tech once.`;
+          btn.textContent = "Connect First Tech (Plaid Link)";
+          btn.className = "";
+          acctsDiv.innerHTML = "";
+        }
+      } catch (e) {
+        desc.textContent = "Could not check Plaid status.";
+      }
+    }
+
+    async function connectPlaid() {
+      if (typeof Plaid === "undefined") {
+        setMsg("plaid-status", "Plaid Link script failed to load. Check internet connection.", true);
+        return;
+      }
+      const btn = document.getElementById("btn-plaid-connect");
+      btn.disabled = true;
+      setMsg("plaid-status", "Creating Plaid Link session...", false);
+      try {
+        const res = await fetch("/api/plaid/link-token", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to create link token");
+        const handler = Plaid.create({
+          token: data.link_token,
+          onSuccess: async (publicToken) => {
+            setMsg("plaid-status", "Saving First Tech connection...", false);
+            const exRes = await fetch("/api/plaid/exchange", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ public_token: publicToken })
+            });
+            const exData = await exRes.json();
+            if (!exRes.ok) {
+              setMsg("plaid-status", exData.detail || "Failed to exchange token", true);
+            } else {
+              setMsg("plaid-status", "First Tech connected! Token saved to .env.", false);
+              loadPlaidStatus();
+            }
+          },
+          onExit: (err) => {
+            btn.disabled = false;
+            if (err) setMsg("plaid-status", err.display_message || err.error_message || "Plaid Link exited.", true);
+            else setMsg("plaid-status", "", false);
+          }
+        });
+        handler.open();
+      } catch (e) {
+        setMsg("plaid-status", e.message, true);
+        btn.disabled = false;
+      }
+    }
+
+    let _plChart = null;
+
+    function _renderSvgFallback(months) {
+      const canvas = document.getElementById("pl-history-chart");
+      const svg = document.getElementById("pl-history-svg");
+      canvas.style.display = "none";
+      svg.style.display = "block";
+      const w = svg.clientWidth || 800;
+      const h = svg.clientHeight || 260;
+      const pad = { top: 20, right: 20, bottom: 32, left: 65 };
+      const allVals = months.flatMap(m => [m.gross_revenue, m.deductions, m.net_owner_income]);
+      const minV = Math.min(0, ...allVals);
+      const maxV = Math.max(100, ...allVals);
+      const span = maxV - minV || 1;
+      const xAt = i => pad.left + (months.length === 1 ? (w - pad.left - pad.right) / 2 : (i / (months.length - 1)) * (w - pad.left - pad.right));
+      const yAt = v => h - pad.bottom - ((v - minV) / span) * (h - pad.top - pad.bottom);
+      const series = [
+        { key: "gross_revenue", color: "#0f4c81" },
+        { key: "net_owner_income", color: "#15803d" },
+        { key: "deductions", color: "#d97706" },
+      ];
+      let html = `<line x1="${pad.left}" y1="${yAt(0)}" x2="${w - pad.right}" y2="${yAt(0)}" stroke="#cbd5e1" stroke-dasharray="4 4"/>`;
+      for (const s of series) {
+        const pts = months.map((m, i) => `${xAt(i).toFixed(1)},${yAt(m[s.key]).toFixed(1)}`).join(" ");
+        html += `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" points="${pts}"/>`;
+        months.forEach((m, i) => {
+          html += `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(m[s.key]).toFixed(1)}" r="3.5" fill="${s.color}"/>`;
+        });
+      }
+      months.forEach((m, i) => {
+        html += `<text x="${xAt(i).toFixed(1)}" y="${h - 10}" font-size="11" text-anchor="middle" fill="#64748b">${m.label}</text>`;
+      });
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      svg.innerHTML = html;
+    }
+
+    async function loadPlHistory(activeLabel) {
+      const wrap = document.getElementById("history-chart-wrap");
+      try {
+        const res = await fetch("/api/pl/history");
+        if (!res.ok) { wrap.style.display = "none"; return; }
+        const data = await res.json();
+        const months = data.months || [];
+        if (!months.length) { wrap.style.display = "none"; return; }
+        wrap.style.display = "block";
+
+        if (typeof Chart === "undefined") {
+          _renderSvgFallback(months);
+          return;
+        }
+
+        const canvas = document.getElementById("pl-history-chart");
+        const svg = document.getElementById("pl-history-svg");
+        svg.style.display = "none";
+        canvas.style.display = "block";
+
+        if (_plChart) { _plChart.destroy(); _plChart = null; }
+
+        const labels = months.map(m => m.label);
+        const pointRadii = months.map(m =>
+          activeLabel && activeLabel.toLowerCase().startsWith(m.label.slice(0, 3).toLowerCase()) && activeLabel.includes(m.label.slice(-4)) ? 6 : 3.5
+        );
+
+        const datasets = [
+          {
+            label: "Gross Revenue",
+            data: months.map(m => m.gross_revenue),
+            borderColor: "#0f4c81",
+            backgroundColor: "rgba(15, 76, 129, 0.1)",
+            borderWidth: 2.5,
+            tension: 0.2,
+            pointRadius: pointRadii,
+            pointHoverRadius: 7,
+          },
+          {
+            label: "Net Owner Income",
+            data: months.map(m => m.net_owner_income),
+            borderColor: "#15803d",
+            backgroundColor: "rgba(21, 128, 61, 0.1)",
+            borderWidth: 2.5,
+            tension: 0.2,
+            pointRadius: pointRadii,
+            pointHoverRadius: 7,
+          },
+          {
+            label: "Deductions (Fees & Payouts)",
+            data: months.map(m => m.deductions),
+            borderColor: "#d97706",
+            backgroundColor: "rgba(217, 119, 6, 0.08)",
+            borderWidth: 2,
+            tension: 0.2,
+            pointRadius: pointRadii,
+            pointHoverRadius: 7,
+          },
+        ];
+
+        if (months.some(m => m.net_cash_flow !== null && m.net_cash_flow !== undefined)) {
+          datasets.push({
+            label: "Net Cash Flow",
+            data: months.map(m => m.net_cash_flow),
+            borderColor: "#7c3aed",
+            backgroundColor: "rgba(124, 58, 237, 0.08)",
+            borderWidth: 2,
+            borderDash: [5, 4],
+            tension: 0.2,
+            spanGaps: true,
+            pointRadius: pointRadii,
+            pointHoverRadius: 7,
+          });
+        }
+
+        _plChart = new Chart(canvas.getContext("2d"), {
+          type: "line",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { position: "top" },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`,
+                },
+              },
+            },
+            scales: {
+              y: {
+                ticks: {
+                  callback: (val) => "$" + Number(val).toLocaleString("en-US"),
+                },
+              },
+            },
+          },
+        });
+      } catch (e) {
+        wrap.style.display = "none";
+      }
+    }
+
     document.getElementById("pl-month").value = prevMonthStr();
     document.getElementById("inv-month").value = prevMonthStr();
+    loadPlaidStatus();
     loadStatus();
   </script>
 </body>

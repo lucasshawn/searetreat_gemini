@@ -17,6 +17,7 @@ if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 
 from src.hospitable_api import fetch_reservations, load_env, load_pat
+from src.plaid_client import fetch_expenses_for_range
 
 def calculate_pl_for_date_range(start_str: str, end_str: str, label: str):
     """Calculate P&L data and CSV for arbitrary start and end date range."""
@@ -150,6 +151,21 @@ def calculate_pl_for_date_range(start_str: str, end_str: str, label: str):
     tot_cc_fee = round(sum(r['Credit Card Fee (3%)'] for r in rows), 2)
     tot_net_owner = round(sum(r['Net Owner Income'] for r in rows), 2)
 
+    try:
+        exp_data = fetch_expenses_for_range(start_str, end_str)
+    except Exception as exc:
+        exp_data = {
+            'enabled': True,
+            'expenses': [],
+            'excluded': [],
+            'total_expenses': 0.0,
+            'by_category': {},
+            'error': str(exc),
+        }
+
+    tot_property_expenses = exp_data.get('total_expenses', 0.0)
+    tot_net_cash_flow = round(tot_net_owner - tot_property_expenses, 2)
+
     output_dir = os.path.join(ROOT_DIR, "722 Milwaukee")
     os.makedirs(output_dir, exist_ok=True)
     clean_label = label.replace(" ", "_").replace("-", "_")
@@ -171,6 +187,13 @@ def calculate_pl_for_date_range(start_str: str, end_str: str, label: str):
         writer.writerow(headers)
         for r in rows:
             writer.writerow([r[h] for h in headers])
+        if exp_data.get('expenses'):
+            writer.writerow([])
+            writer.writerow(['PROPERTY EXPENSES (PLAID)', 'Date', 'Category', 'Merchant / Description', 'Account', 'Amount'])
+            for exp in exp_data['expenses']:
+                writer.writerow(['', exp['date'], exp['category'], exp['name'], exp['account'], f"{exp['amount']:.2f}"])
+            writer.writerow(['TOTAL PROPERTY EXPENSES', '', '', '', '', f"{tot_property_expenses:.2f}"])
+            writer.writerow(['NET CASH FLOW (BOOKING NET - EXPENSES)', '', '', '', '', f"{tot_net_cash_flow:.2f}"])
 
     return {
         'label': label,
@@ -178,6 +201,10 @@ def calculate_pl_for_date_range(start_str: str, end_str: str, label: str):
         'end_date': end_str,
         'rows': rows,
         'csv_path': csv_path,
+        'expenses_enabled': exp_data.get('enabled', False),
+        'expenses': exp_data.get('expenses', []),
+        'excluded_expenses': exp_data.get('excluded', []),
+        'expenses_error': exp_data.get('error'),
         'totals': {
             'nights': tot_nights,
             'guests': tot_guests,
@@ -197,7 +224,10 @@ def calculate_pl_for_date_range(start_str: str, end_str: str, label: str):
             'cleaner_notes': tot_cleaner_notes,
             'cleaner_total': tot_cleaner,
             'cc_fee': tot_cc_fee,
-            'net_owner_income': tot_net_owner
+            'net_owner_income': tot_net_owner,
+            'property_expenses': tot_property_expenses,
+            'net_cash_flow': tot_net_cash_flow,
+            'expenses_by_category': exp_data.get('by_category', {}),
         }
     }
 

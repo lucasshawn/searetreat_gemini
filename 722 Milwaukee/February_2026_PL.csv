@@ -1,0 +1,4 @@
+Reservation Code,Platform,Guest Name,Check-In,Check-Out,Nights,Total Guests,Gross Accommodation,Discounts,Adjustments,Net Accommodation Rent,Extra Guest Fee (Collected),Cleaning Fee (Collected),Gross Revenue,Platform Fee,Taxes,PM Base Fee (15% Net Acc),PM Notes Adjustment,PM Handling Fee (3%),PM Total Payout,Cleaner Base Fee,Cleaner Notes Adjustment,Cleaner Handling Fee (3%),Cleaner Total Payout,Net Owner Income,Notes
+HA-XZ4F4F,homeaway,Connor Crowley,2026-02-13,2026-02-16,3,8,1023.75,-102.39,0.0,921.36,150.0,180.0,1251.36,104.09,0.0,138.2,0.0,4.15,142.35,180.0,0.0,5.4,185.4,819.52,
+HA-FFMDDP,homeaway,Doug Balogh,2026-02-18,2026-02-23,5,2,1365.0,-136.52,0.0,1228.48,341.25,180.0,1749.73,144.56,0.0,184.27,0.0,5.53,189.8,180.0,0.0,5.4,185.4,1229.97,
+TOTALS,,,,,8,10,2388.75,-238.91,0.00,2149.84,491.25,360.00,3001.09,248.65,0.00,322.47,0.00,9.68,332.15,360.00,0.00,10.80,370.80,2049.49,

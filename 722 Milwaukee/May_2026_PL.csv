@@ -1,0 +1,8 @@
+Reservation Code,Platform,Guest Name,Check-In,Check-Out,Nights,Total Guests,Gross Accommodation,Discounts,Adjustments,Net Accommodation Rent,Extra Guest Fee (Collected),Cleaning Fee (Collected),Gross Revenue,Platform Fee,Taxes,PM Base Fee (15% Net Acc),PM Notes Adjustment,PM Handling Fee (3%),PM Total Payout,Cleaner Base Fee,Cleaner Notes Adjustment,Cleaner Handling Fee (3%),Cleaner Total Payout,Net Owner Income,Notes
+HM9T25D4RE,airbnb,Anastasiia Larkicheva,2026-04-30,2026-05-02,2,5,739.0,0.0,0.0,739.0,40.0,207.0,986.0,152.83,0.0,110.85,0.0,3.33,114.18,207.0,0.0,6.21,213.21,505.78,
+HA-170Y2G,homeaway,Anita Nardone,2026-05-02,2026-05-06,4,7,1581.3,-237.2,0.0,1344.1,120.0,180.0,1644.1,136.89,0.0,201.61,0.0,6.05,207.66,180.0,0.0,5.4,185.4,1114.15,
+HA-1P2952,homeaway,Jason A Horn,2026-05-07,2026-05-11,4,7,1793.0,-179.3,-40.0,1573.7,160.0,207.0,1940.7,163.72,0.0,236.06,0.0,7.08,243.14,207.0,0.0,6.21,213.21,1320.63,
+HA-NNLYQ4,homeaway,Susan Baker,2026-05-15,2026-05-17,2,8,1365.0,-136.5,0.0,1228.5,80.0,180.0,1488.5,123.95,0.0,184.28,0.0,5.53,189.81,180.0,0.0,5.4,185.4,989.34,
+HA-KDNJTZ,homeaway,Patrick Kraft,2026-05-23,2026-05-25,2,10,1870.0,0.0,0.0,1870.0,120.0,207.0,2197.0,182.94,0.0,280.5,0.0,8.41,288.91,207.0,0.0,6.21,213.21,1511.94,
+HA-0ZQ1V3,homeaway,Brenda Schimming Neff,2026-05-26,2026-05-28,2,8,1430.0,-143.0,0.0,1287.0,80.0,207.0,1574.0,131.06,0.0,193.05,0.0,5.79,198.84,207.0,0.0,6.21,213.21,1030.89,
+TOTALS,,,,,16,45,8778.30,-696.00,-40.00,8042.30,600.00,1188.00,9830.30,891.39,0.00,1206.35,0.00,36.19,1242.54,1188.00,0.00,35.64,1223.64,6472.73,
