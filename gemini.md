@@ -103,3 +103,9 @@ If a developer asks Antigravity to set up or verify their environment:
 - Export detailed CSV sheets to a folder named `722 Milwaukee`.
 - Email PDF invoices directly to `searetreatpa_7498@invoicesmelio.com` for Gigi Property Management and Sondra Owens.
 - Email full HTML P&L summary report with attached CSV sheet to the owner inbox (`OWNER_EMAIL` / `searetreatpa@gmail.com`).
+
+## Feature Delivery Workflow
+- Whenever a feature request is implemented:
+  1. Add and test the code changes (`pytest`).
+  2. Restart the live Windows service (`SeaRetreatService`) and verify it is running.
+  3. Commit and push the changes to `origin/main`.
