@@ -371,9 +371,10 @@
     function renderResults(data) {
       document.getElementById("results-card").style.display = "block";
       document.getElementById("results-title").textContent = "P&L Results — " + data.label;
-      const t = data.totals;
+      const t = data.totals || {};
+      const rows = data.rows || [];
       const metrics = [
-        ["Bookings / Nights", `${data.rows.length} / ${t.nights}`],
+        ["Bookings / Nights", `${rows.length} / ${t.nights || 0}`],
         ["Gross Revenue", fmt(t.gross_revenue)],
         ["Net Acc Rent", fmt(t.net_acc)],
         ["Platform Fees", fmt(t.platform_fees)],
@@ -396,7 +397,7 @@
 
       loadPlHistory(data.label);
 
-      document.getElementById("results-rows").innerHTML = data.rows.map(r => `
+      document.getElementById("results-rows").innerHTML = rows.map(r => `
         <tr>
           <td>${r["Check-In"]} → ${r["Check-Out"]}</td>
           <td>${r["Platform"] || ""}</td>

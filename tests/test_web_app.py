@@ -83,6 +83,9 @@ def test_invoices_preview_does_not_send_email(tmp_path, sample_reservations):
     assert resp.status_code == 200
     data = resp.json()
     assert data["email_sent"] is False
+    assert len(data["rows"]) == 1
+    assert data["rows"][0]["Guest Name"] == "Jane Doe"
+    assert "expenses_enabled" in data
     assert len(data["invoices"]) == 2
     assert all(inv["url"].startswith("/files/") for inv in data["invoices"])
 

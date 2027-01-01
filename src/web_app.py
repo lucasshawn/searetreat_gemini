@@ -283,6 +283,11 @@ def preview_invoices(req: MonthRequest):
     return {
         "label": f"{res['month_name']} {res['year']}",
         "totals": res["totals"],
+        "rows": res["rows"],
+        "expenses_enabled": res.get("expenses_enabled", False),
+        "expenses": res.get("expenses", []),
+        "excluded_expenses": res.get("excluded_expenses", []),
+        "expenses_error": res.get("expenses_error"),
         "csv_url": _file_url(res["csv_path"]),
         "melio_csv_url": _file_url(res["melio_csv_path"]),
         "invoices": invoices,
